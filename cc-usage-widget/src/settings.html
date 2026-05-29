@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>위젯 설정</title>
+    <style>
+      html,
+      body {
+        background: #18181b !important;
+        height: auto;
+        overflow: hidden;
+      }
+      body {
+        padding: 16px 16px 18px;
+        color: #fafafa;
+      }
+      h1 {
+        font-size: 13px;
+        font-weight: 600;
+        color: #a1a1aa;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      h1 .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 6px var(--accent);
+      }
+      .srow {
+        display: block;
+        margin-bottom: 14px;
+      }
+      .skey {
+        width: auto;
+        display: block;
+        margin-bottom: 5px;
+        font-size: 11px;
+      }
+      .note {
+        font-size: 9px;
+        color: #71717a;
+        margin-top: 5px;
+        line-height: 1.4;
+      }
+      .seg button {
+        padding: 6px 6px;
+        font-size: 11px;
+      }
+    </style>
+    <script type="module" src="/settings.js" defer></script>
+  </head>
+  <body data-theme="dark">
+    <h1><span class="dot"></span>Claude Code Usage · 설정</h1>
+
+    <div class="srow">
+      <span class="skey">크기</span>
+      <div class="seg" data-group="size">
+        <button data-val="small">작게</button>
+        <button data-val="normal">보통</button>
+      </div>
+    </div>
+
+    <div class="srow">
+      <span class="skey">테마</span>
+      <div class="seg" data-group="theme">
+        <button data-val="dark">다크</button>
+        <button data-val="glass">글래스</button>
+        <button data-val="light">라이트</button>
+        <button data-val="minimal">미니멀</button>
+      </div>
+    </div>
+
+    <div class="srow">
+      <span class="skey">위치</span>
+      <div class="seg" data-group="corner">
+        <button data-val="tl" title="좌상단">↖ 좌상</button>
+        <button data-val="tr" title="우상단">↗ 우상</button>
+        <button data-val="bl" title="좌하단">↙ 좌하</button>
+        <button data-val="br" title="우하단">↘ 우하</button>
+      </div>
+    </div>
+
+    <div class="srow">
+      <span class="skey">로그인 시 시작</span>
+      <div class="seg" data-group="autostart">
+        <button data-val="on">켜기</button>
+        <button data-val="off">끄기</button>
+      </div>
+      <div class="note">
+        현재 실행 중인 exe 경로를 등록합니다. 영구 사용 시 고정 위치의 릴리스 exe에서 켜세요.
+      </div>
+    </div>
+  </body>
+</html>

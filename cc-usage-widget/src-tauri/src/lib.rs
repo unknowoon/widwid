@@ -1,0 +1,152 @@
+mod statusline;
+mod usage;
+
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::TrayIconBuilder;
+use tauri::{LogicalSize, Manager, PhysicalPosition, WindowEvent};
+use tauri_plugin_autostart::ManagerExt;
+
+// Combines the JSONL-derived snapshot with the authoritative statusLine sidecar.
+#[derive(serde::Serialize)]
+struct FullSnapshot {
+    #[serde(flatten)]
+    usage: usage::UsageSnapshot,
+    authoritative: statusline::Authoritative,
+}
+
+#[tauri::command]
+fn get_usage() -> FullSnapshot {
+    FullSnapshot {
+        usage: usage::collect(),
+        authoritative: statusline::read(),
+    }
+}
+
+// Whether "start on login" is currently registered for this executable.
+#[tauri::command]
+fn get_autostart(app: tauri::AppHandle) -> bool {
+    app.autolaunch().is_enabled().unwrap_or(false)
+}
+
+// User-controlled toggle for "start on login". Returns the resulting state.
+#[tauri::command]
+fn set_autostart(app: tauri::AppHandle, enable: bool) -> bool {
+    let mgr = app.autolaunch();
+    let _ = if enable { mgr.enable() } else { mgr.disable() };
+    mgr.is_enabled().unwrap_or(false)
+}
+
+// Window-control commands always target the MAIN widget window, so they work
+// whether invoked from the widget itself or from the settings popup.
+#[tauri::command]
+fn set_window_size(app: tauri::AppHandle, width: f64, height: f64) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_size(LogicalSize::new(width, height));
+    }
+}
+
+// Snap the main widget to a screen corner: "tl" | "tr" | "bl" | "br".
+#[tauri::command]
+fn snap_corner(app: tauri::AppHandle, corner: String) {
+    let w = match app.get_webview_window("main") {
+        Some(w) => w,
+        None => return,
+    };
+    if let (Ok(Some(monitor)), Ok(outer)) = (w.primary_monitor(), w.outer_size()) {
+        let mon = monitor.size();
+        let scale = monitor.scale_factor();
+        let margin = (20.0 * scale) as i32;
+        let taskbar = (16.0 * scale) as i32; // keep clear of the taskbar at the bottom
+        let pad = (24.0 * scale) as i32; // transparent margin baked into the window (CSS body padding)
+        let left = margin - pad;
+        let top = (44.0 * scale) as i32 - pad;
+        let right = mon.width as i32 - outer.width as i32 - margin + pad;
+        let bottom = mon.height as i32 - outer.height as i32 - margin - taskbar + pad;
+        let (x, y) = match corner.as_str() {
+            "tl" => (left, top),
+            "tr" => (right, top),
+            "bl" => (left, bottom),
+            _ => (right, bottom), // "br" default
+        };
+        let _ = w.set_position(PhysicalPosition::new(x.max(0), y.max(0)));
+    }
+}
+
+// Show the settings popup (created hidden at startup), centered and focused.
+#[tauri::command]
+fn open_settings(app: tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("settings") {
+        let _ = w.center();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
+        .invoke_handler(tauri::generate_handler![
+            get_usage,
+            set_window_size,
+            snap_corner,
+            open_settings,
+            get_autostart,
+            set_autostart
+        ])
+        .on_window_event(|window, event| {
+            // Keep the settings popup alive: closing it just hides it.
+            if window.label() == "settings" {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
+        .setup(|app| {
+            // Tray icon — the only way to quit/show a frameless, taskbar-hidden window.
+            let toggle = MenuItem::with_id(app, "toggle", "Show / Hide", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&toggle, &quit])?;
+            let _tray = TrayIconBuilder::new()
+                .icon(app.default_window_icon().unwrap().clone())
+                .menu(&menu)
+                .tooltip("Claude Code Usage")
+                .on_menu_event(|app, event| match event.id().as_ref() {
+                    "quit" => app.exit(0),
+                    "toggle" => {
+                        if let Some(w) = app.get_webview_window("main") {
+                            if w.is_visible().unwrap_or(false) {
+                                let _ = w.hide();
+                            } else {
+                                let _ = w.show();
+                                let _ = w.set_focus();
+                            }
+                        }
+                    }
+                    _ => {}
+                })
+                .build(app)?;
+
+            // Default to the bottom-right corner of the primary monitor.
+            if let Some(w) = app.get_webview_window("main") {
+                if let (Ok(Some(monitor)), Ok(outer)) = (w.primary_monitor(), w.outer_size()) {
+                    let mon = monitor.size();
+                    let scale = monitor.scale_factor();
+                    let margin = (20.0 * scale) as i32;
+                    let taskbar = (16.0 * scale) as i32;
+                    let pad = (24.0 * scale) as i32; // transparent margin baked into the window
+                    let x = mon.width as i32 - outer.width as i32 - margin + pad;
+                    let y = mon.height as i32 - outer.height as i32 - margin - taskbar + pad;
+                    let _ = w.set_position(PhysicalPosition::new(x.max(0), y.max(0)));
+                }
+            }
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

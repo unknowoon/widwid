@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Claude Code Usage</title>
+    <script type="module" src="/main.js" defer></script>
+  </head>
+  <body data-theme="dark">
+    <div id="card" class="card view-glance">
+      <div class="drag" data-tauri-drag-region>
+        <span class="dot"></span>
+        <span class="title" data-tauri-drag-region>Claude Code</span>
+        <span class="reset" id="reset" title="5시간 창 리셋까지 남은 시간">--</span>
+        <button class="gear" id="gear" title="설정">⚙</button>
+      </div>
+
+      <div class="glance" id="glance">
+        <div class="metric">
+          <div class="label" id="lbl5h">5h 세션</div>
+          <div class="value" id="v5h">–</div>
+          <div class="bar"><div class="bar-fill" id="bar5h"></div></div>
+        </div>
+        <div class="metric">
+          <div class="label">오늘 누적</div>
+          <div class="value" id="vtoday">–</div>
+        </div>
+      </div>
+      <div class="subline" id="burn">– tok/min</div>
+
+      <div class="expand" id="expand">
+        <div class="chart-head">
+          <span>최근 60분 · 분당 토큰</span>
+          <span id="peak" class="muted"></span>
+        </div>
+        <canvas id="chart"></canvas>
+        <div class="stats" id="stats"></div>
+      </div>
+    </div>
+  </body>
+</html>

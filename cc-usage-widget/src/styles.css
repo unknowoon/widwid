@@ -1,0 +1,303 @@
+:root {
+  font-family: "Segoe UI", Inter, system-ui, sans-serif;
+}
+
+/* ---- Themes (CSS variables) ---- */
+body[data-theme="dark"] {
+  --bg: rgba(24, 24, 27, 0.92);
+  --bg2: rgba(39, 39, 42, 0.92);
+  --fg: #fafafa;
+  --muted: #a1a1aa;
+  --accent: #d97757;
+  --accent2: #e8a08a;
+  --track: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.08);
+  --shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --btn: rgba(255, 255, 255, 0.07);
+  --btn-active: var(--accent);
+  --tshadow: none;
+}
+body[data-theme="glass"] {
+  --bg: rgba(30, 30, 36, 0.55);
+  --bg2: rgba(48, 48, 56, 0.5);
+  --fg: #ffffff;
+  --muted: #d4d4d8;
+  --accent: #f0a888;
+  --accent2: #ffc9b0;
+  --track: rgba(255, 255, 255, 0.16);
+  --border: rgba(255, 255, 255, 0.14);
+  --shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  --btn: rgba(255, 255, 255, 0.12);
+  --btn-active: var(--accent);
+  --tshadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+body[data-theme="light"] {
+  --bg: rgba(250, 250, 250, 0.96);
+  --bg2: rgba(238, 238, 240, 0.96);
+  --fg: #18181b;
+  --muted: #71717a;
+  --accent: #c2410c;
+  --accent2: #ea580c;
+  --track: rgba(0, 0, 0, 0.1);
+  --border: rgba(0, 0, 0, 0.1);
+  --shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  --btn: rgba(0, 0, 0, 0.06);
+  --btn-active: var(--accent);
+  --tshadow: none;
+}
+body[data-theme="minimal"] {
+  --bg: rgba(0, 0, 0, 0.34);
+  --bg2: rgba(0, 0, 0, 0.34);
+  --fg: #ffffff;
+  --muted: rgba(255, 255, 255, 0.75);
+  --accent: #f0a888;
+  --accent2: #ffc9b0;
+  --track: rgba(255, 255, 255, 0.18);
+  --border: transparent;
+  --shadow: none;
+  --btn: rgba(255, 255, 255, 0.14);
+  --btn-active: var(--accent);
+  --tshadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+}
+html,
+body {
+  background: transparent;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+/* Transparent margin around the card so the rounded corners + soft shadow render
+   without the square window edge showing. Must match PAD in main.js (24). */
+body {
+  padding: 24px;
+}
+
+.card {
+  width: 100%;
+  height: auto; /* size to content; the window is then fitted to the card */
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(160deg, var(--bg), var(--bg2));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--fg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  cursor: pointer;
+  text-shadow: var(--tshadow);
+}
+
+.drag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px 3px 10px;
+  cursor: grab;
+}
+.drag:active {
+  cursor: grabbing;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  flex: none;
+}
+.title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--muted);
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reset {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent2);
+  font-variant-numeric: tabular-nums;
+}
+.gear {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  padding: 2px 3px;
+  border-radius: 5px;
+  flex: none;
+}
+.gear:hover {
+  color: var(--fg);
+  background: var(--btn);
+}
+
+.glance {
+  display: flex;
+  gap: 10px;
+  padding: 2px 12px 3px;
+}
+.metric {
+  flex: 1;
+  min-width: 0;
+}
+.label {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.value {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* full-width line under the two metrics: burn rate + today's est. cost */
+.subline {
+  padding: 0 12px 11px;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  margin-top: 4px;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width 0.4s ease;
+}
+
+/* Compact (small) size */
+.card.compact .value {
+  font-size: 18px;
+}
+.card.compact .glance {
+  padding: 1px 10px 2px;
+  gap: 8px;
+}
+.card.compact .subline {
+  padding: 0 10px 8px;
+}
+.card.compact .drag {
+  padding: 5px 7px 2px 8px;
+}
+.card.compact #chart {
+  height: 90px;
+}
+
+/* Expanded chart */
+.expand,
+.settings {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 12px 12px;
+  border-top: 1px solid var(--border);
+}
+.card.view-chart .expand {
+  display: flex;
+}
+.card.view-settings .settings {
+  display: flex;
+}
+/* hide glance when settings open to save room */
+.card.view-settings .glance {
+  display: none;
+}
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+}
+.muted {
+  color: var(--muted);
+}
+#chart {
+  width: 100%;
+  height: 110px;
+  display: block;
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.stats b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* Settings panel */
+.settings {
+  padding-top: 8px;
+}
+.srow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.skey {
+  font-size: 10px;
+  color: var(--muted);
+  width: 30px;
+  flex: none;
+}
+.seg {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  flex-wrap: wrap;
+}
+.seg button {
+  flex: 1;
+  min-width: 34px;
+  background: var(--btn);
+  border: none;
+  color: var(--fg);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 10px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.seg button:hover {
+  filter: brightness(1.25);
+}
+.seg button.active {
+  background: var(--btn-active);
+  color: #fff;
+  font-weight: 600;
+}
