@@ -141,10 +141,11 @@ pub fn run() {
                 // transparent card.
                 #[cfg(target_os = "macos")]
                 unsafe {
+                    use objc2::{msg_send, runtime::AnyObject};
                     use objc2_app_kit::{NSColor, NSWindow, NSWindowStyleMask, NSWindowTitleVisibility};
                     if let Ok(ptr) = w.ns_window() {
                         let ns: &NSWindow = &*(ptr as *const NSWindow);
-                        // Force a genuinely transparent window backing: the 24px card margin
+                        // Force a genuinely transparent window backing: the card margin
                         // must show the desktop, not opaque black.
                         ns.setOpaque(false);
                         ns.setBackgroundColor(Some(&NSColor::clearColor()));
@@ -152,6 +153,18 @@ pub fn run() {
                         ns.setStyleMask(ns.styleMask() | NSWindowStyleMask::FullSizeContentView);
                         ns.setTitlebarAppearsTransparent(true);
                         ns.setTitleVisibility(NSWindowTitleVisibility::Hidden);
+                        // The window itself is a rectangle; clip its content layer to the same
+                        // 14pt radius as the CSS card so the square window corners don't poke out
+                        // past the rounded card.
+                        let content: *mut AnyObject = msg_send![ns, contentView];
+                        if !content.is_null() {
+                            let _: () = msg_send![content, setWantsLayer: true];
+                            let layer: *mut AnyObject = msg_send![content, layer];
+                            if !layer.is_null() {
+                                let _: () = msg_send![layer, setCornerRadius: 14.0f64];
+                                let _: () = msg_send![layer, setMasksToBounds: true];
+                            }
+                        }
                     }
                 }
                 if let (Ok(Some(monitor)), Ok(outer)) = (w.primary_monitor(), w.outer_size()) {

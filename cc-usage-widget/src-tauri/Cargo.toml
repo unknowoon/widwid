@@ -25,4 +25,5 @@ walkdir = "2"
 # macOS: direct NSWindow access to remove the opaque title-bar strip that appears
 # above a transparent (macOSPrivateApi) window. Version pinned to the existing lock.
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-app-kit = { version = "0.3", features = ["NSWindow", "NSResponder", "NSColor"] }
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSWindow", "NSResponder", "NSView", "NSColor"] }
