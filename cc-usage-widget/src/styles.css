@@ -1,5 +1,5 @@
 :root {
-  font-family: "Segoe UI", Inter, system-ui, sans-serif;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", sans-serif;
 }
 
 /* ---- Themes (CSS variables) ---- */
@@ -73,10 +73,10 @@ body {
   width: 100%;
   height: 100%;
 }
-/* Transparent margin around the card so the rounded corners + soft shadow render
-   without the square window edge showing. Must match PAD in main.js (24). */
+/* No window margin: the window hugs the visible card so there is no invisible box
+   around it and it can sit flush against screen edges. Must match PAD in main.js (0). */
 body {
-  padding: 24px;
+  padding: 0;
 }
 
 .card {

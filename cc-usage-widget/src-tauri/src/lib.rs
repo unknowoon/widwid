@@ -57,7 +57,7 @@ fn snap_corner(app: tauri::AppHandle, corner: String) {
         let scale = monitor.scale_factor();
         let margin = (20.0 * scale) as i32;
         let taskbar = (16.0 * scale) as i32; // keep clear of the taskbar at the bottom
-        let pad = (24.0 * scale) as i32; // transparent margin baked into the window (CSS body padding)
+        let pad = 0_i32; // transparent margin baked into the window (CSS body padding)
         let left = margin - pad;
         let top = (44.0 * scale) as i32 - pad;
         let right = mon.width as i32 - outer.width as i32 - margin + pad;
@@ -134,12 +134,32 @@ pub fn run() {
 
             // Default to the bottom-right corner of the primary monitor.
             if let Some(w) = app.get_webview_window("main") {
+                // macOS: enabling transparency (macOSPrivateApi) makes the window `titled`,
+                // leaving an opaque title-bar strip ("wall") above the card. Extend the webview
+                // under the title bar (full-size content view), make the title bar transparent,
+                // hide the title, and mark the window non-opaque so the whole window is just the
+                // transparent card.
+                #[cfg(target_os = "macos")]
+                unsafe {
+                    use objc2_app_kit::{NSColor, NSWindow, NSWindowStyleMask, NSWindowTitleVisibility};
+                    if let Ok(ptr) = w.ns_window() {
+                        let ns: &NSWindow = &*(ptr as *const NSWindow);
+                        // Force a genuinely transparent window backing: the 24px card margin
+                        // must show the desktop, not opaque black.
+                        ns.setOpaque(false);
+                        ns.setBackgroundColor(Some(&NSColor::clearColor()));
+                        // Neutralise any title bar the private-api path may have left behind.
+                        ns.setStyleMask(ns.styleMask() | NSWindowStyleMask::FullSizeContentView);
+                        ns.setTitlebarAppearsTransparent(true);
+                        ns.setTitleVisibility(NSWindowTitleVisibility::Hidden);
+                    }
+                }
                 if let (Ok(Some(monitor)), Ok(outer)) = (w.primary_monitor(), w.outer_size()) {
                     let mon = monitor.size();
                     let scale = monitor.scale_factor();
                     let margin = (20.0 * scale) as i32;
                     let taskbar = (16.0 * scale) as i32;
-                    let pad = (24.0 * scale) as i32; // transparent margin baked into the window
+                    let pad = 0_i32; // transparent margin baked into the window
                     let x = mon.width as i32 - outer.width as i32 - margin + pad;
                     let y = mon.height as i32 - outer.height as i32 - margin - taskbar + pad;
                     let _ = w.set_position(PhysicalPosition::new(x.max(0), y.max(0)));

@@ -28,7 +28,7 @@ async function applyLayout() {
   if (view === "chart" && lastSnap) renderStats(lastSnap);
 
   requestAnimationFrame(async () => {
-    const PAD = 24; // transparent margin; must match `body { padding }` in styles.css
+    const PAD = 0; // window hugs the card (no transparent margin); must match `body { padding }` in styles.css
     const w = (SIZES[prefs.size] || SIZES.normal).w + PAD * 2;
     const h = Math.ceil(card.getBoundingClientRect().height) + PAD * 2; // card + margin
     try {
