@@ -13,10 +13,19 @@ Tauri 2 (Rust + WebView2) 기반 — 설치 용량 작고(<10MB) 메모리 가�
 - **계정 전체 합산:** 5시간 한도는 모든 세션/프로젝트 공유이므로 `projects\` 아래 모든 세션 + 서브에이전트를 재귀 합산.
 - 폴링 성능을 위해 **최근 26시간 내 수정된 파일만** 파싱.
 
+### 실측 5h/7d 배지 (statusLine 훅 자동 설치)
+
+JSONL에는 토큰 수만 있고 **서버가 주는 진짜 `used_percentage`/리셋 시각**은 없습니다. 그 값은 Claude Code가 **statusLine 명령**에 넘기는 stdin JSON(`rate_limits`)에만 들어오므로, 위젯이 **첫 실행 때 자기 자신을 statusLine 명령으로 등록**합니다. 별도 Node 스크립트는 필요 없습니다(위젯 바이너리가 `--statusline` 인자로 실행되면 sidecar만 쓰고 종료).
+
+- 캡처 위치: `~/.cc-usage-widget/status.json` (위젯이 3초마다 읽음). 이를 읽는 코드는 `src-tauri/src/statusline.rs`.
+- **이미 statusLine을 쓰고 있다면** 덮어쓰지 않고 **래핑**합니다 — 원래 명령을 그대로 실행해 출력하고, 그 뒤에 `5h · 7d · $`를 덧붙입니다. 원래 명령은 `~/.cc-usage-widget/hook-state.json`에 보관됩니다.
+- **해제/복원:** 트레이 메뉴 → **"Restore original status line"** 이 원래 statusLine을 되돌립니다(원래 없었으면 항목 제거). 이후 실행에서 다시 등록되지 않게 표시됩니다. 다시 켜려면 `~/.cc-usage-widget/hook-state.json` 을 지우고 위젯을 재실행하세요.
+- 안전장치: 첫 수정 전 `~/.claude/settings.json.cc-usage-widget-backup` 백업, 원자적 쓰기, 자기 자신/구버전(`capture.mjs`)은 재래핑 없이 교체.
+
 ### 주의 (정확성 한계)
 
-- 진짜 "% of limit"은 로컬에서 알 수 없음(Anthropic이 플랜별 한도 미공개). 막대 게이지는 **"내 최고 5h 블록 대비"** 추정치이며 실제 한도가 아님.
-- 5시간 리셋 시각은 추정치(서버 실제 리셋 순간은 디스크에 없음). 정확한 값은 Claude Code의 `/usage`로 확인.
+- `rate_limits`는 **Pro/Max 구독 + 세션의 첫 API 응답 이후**에만 들어옵니다. 그 전(또는 미구독)에는 막대 게이지가 **"내 최고 5h 블록 대비"** 추정치로 폴백합니다 — 실제 한도가 아님.
+- 추정 모드의 5시간 리셋 시각도 추정치(서버 실제 리셋 순간은 디스크에 없음). 실측이 들어오면 위젯이 서버 값으로 대체합니다.
 
 ## 개발 / 실행
 
@@ -63,7 +72,10 @@ cc-usage-widget/
 │  └─ settings.js        # 설정 팝업: prefs 변경 → 이벤트로 위젯에 전달
 └─ src-tauri/
    ├─ src/usage.rs       # JSONL 파싱·dedup·5h블록·분당버킷 (핵심 로직)
-   ├─ src/lib.rs         # Tauri 셋업: 트레이, 창 배치, 명령
+   ├─ src/statusline.rs  # ~/.cc-usage-widget/status.json sidecar 읽기 (실측 5h/7d)
+   ├─ src/hook.rs        # statusLine 훅 자동 설치/래핑/복원 + --statusline 캡처 런타임
+   ├─ src/lib.rs         # Tauri 셋업: 트레이, 창 배치, 명령, 훅 설치
+   ├─ src/main.rs        # 진입점 (--statusline 이면 헤드리스 캡처 후 종료)
    ├─ tauri.conf.json    # 무테두리·투명·항상위·트레이 숨김 창 설정
    └─ capabilities/default.json
 ```

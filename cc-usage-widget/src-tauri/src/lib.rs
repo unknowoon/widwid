@@ -1,3 +1,4 @@
+mod hook;
 mod statusline;
 mod usage;
 
@@ -82,6 +83,11 @@ fn open_settings(app: tauri::AppHandle) {
     }
 }
 
+// Headless entry point used when launched as Claude Code's `--statusline` command.
+pub fn statusline_capture() {
+    hook::capture();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -108,16 +114,29 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            // Register the widget as Claude Code's statusLine command so it can
+            // capture the server-authoritative 5h/7d rate-limit data. Wraps any
+            // existing status line (see hook.rs); best-effort, never fatal.
+            hook::ensure_installed();
+
             // Tray icon — the only way to quit/show a frameless, taskbar-hidden window.
             let toggle = MenuItem::with_id(app, "toggle", "Show / Hide", true, None::<&str>)?;
+            let restore = MenuItem::with_id(
+                app,
+                "restore_statusline",
+                "Restore original status line",
+                true,
+                None::<&str>,
+            )?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&toggle, &quit])?;
+            let menu = Menu::with_items(app, &[&toggle, &restore, &quit])?;
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
                 .menu(&menu)
                 .tooltip("Claude Code Usage")
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "quit" => app.exit(0),
+                    "restore_statusline" => hook::restore(),
                     "toggle" => {
                         if let Some(w) = app.get_webview_window("main") {
                             if w.is_visible().unwrap_or(false) {
