@@ -446,6 +446,7 @@ dependencies = [
  "tauri-plugin-autostart",
  "tauri-plugin-opener",
  "walkdir",
+ "windows",
 ]
 
 [[package]]

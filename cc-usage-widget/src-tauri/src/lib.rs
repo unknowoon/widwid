@@ -37,12 +37,48 @@ fn set_autostart(app: tauri::AppHandle, enable: bool) -> bool {
     mgr.is_enabled().unwrap_or(false)
 }
 
+// Windows: the window itself is a square, borderless, transparent rectangle and
+// the rounded look comes only from the CSS card — so the desktop shows through the
+// four transparent corner triangles. Clip the native window to a rounded-rect region
+// (matching the card's 14px radius) so the window outline is genuinely rounded, the
+// macOS counterpart of the contentView layer-clip in `setup`. Uses physical pixels
+// because the region is in device coordinates; must be re-applied after every resize.
+#[cfg(target_os = "windows")]
+fn round_window(window: &tauri::WebviewWindow) {
+    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
+    let (Ok(hwnd), Ok(size), Ok(scale)) =
+        (window.hwnd(), window.outer_size(), window.scale_factor())
+    else {
+        return;
+    };
+    // 14 CSS px to match `.card { border-radius: 14px }`; *2 because the GDI radius
+    // args are the full ellipse diameter. +1 on width/height since the region's right
+    // and bottom edges are exclusive.
+    let diameter = (14.0 * scale).round() as i32 * 2;
+    unsafe {
+        let rgn = CreateRoundRectRgn(
+            0,
+            0,
+            size.width as i32 + 1,
+            size.height as i32 + 1,
+            diameter,
+            diameter,
+        );
+        // SetWindowRgn takes ownership of the region; no DeleteObject needed.
+        let _ = SetWindowRgn(hwnd, Some(rgn), true);
+    }
+}
+
 // Window-control commands always target the MAIN widget window, so they work
 // whether invoked from the widget itself or from the settings popup.
 #[tauri::command]
 fn set_window_size(app: tauri::AppHandle, width: f64, height: f64) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.set_size(LogicalSize::new(width, height));
+        // Re-clip after the size change (e.g. expanding the chart) so the rounded
+        // region tracks the new bounds instead of clipping the old, smaller rect.
+        #[cfg(target_os = "windows")]
+        round_window(&w);
     }
 }
 
@@ -110,6 +146,17 @@ pub fn run() {
                 if let WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
                     let _ = window.hide();
+                }
+            }
+            // Windows: keep the rounded region in sync with the window size. The
+            // widget resizes when the chart expands/collapses, and the region is in
+            // physical pixels, so re-clip on every Resized to avoid a stale rect.
+            #[cfg(target_os = "windows")]
+            if window.label() == "main" {
+                if let WindowEvent::Resized(_) = event {
+                    if let Some(w) = window.app_handle().get_webview_window("main") {
+                        round_window(&w);
+                    }
                 }
             }
         })
@@ -196,6 +243,10 @@ pub fn run() {
                     let y = mon.height as i32 - outer.height as i32 - margin - taskbar + pad;
                     let _ = w.set_position(PhysicalPosition::new(x.max(0), y.max(0)));
                 }
+                // Windows: round the actual window so the desktop doesn't show through
+                // the transparent corners outside the CSS card (mirrors the macOS clip).
+                #[cfg(target_os = "windows")]
+                round_window(&w);
             }
             Ok(())
         })
